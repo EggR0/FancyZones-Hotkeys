@@ -4,7 +4,6 @@ using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
-using System.Windows.Forms;
 using FancyZonesHotkeys.Interop;
 
 namespace FancyZonesHotkeys.Core
@@ -13,6 +12,8 @@ namespace FancyZonesHotkeys.Core
     {
         public string DeviceName { get; set; } = "";
         public int DisplayNumber { get; set; }
+        public string Model { get; set; } = "";
+        public string Instance { get; set; } = "";
         public bool IsPrimary { get; set; }
         public Rectangle Bounds { get; set; }
         public Rectangle WorkArea { get; set; }
@@ -23,17 +24,16 @@ namespace FancyZonesHotkeys.Core
         public static List<MonitorInfo> GetAllMonitors()
         {
             var monitors = new List<MonitorInfo>();
-            foreach (var screen in Screen.AllScreens)
+            // Ask Windows directly. Cached Screen instances may predate a driver reset.
+            bool success = NativeMethods.EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, (handle, _, _, _) =>
             {
-                monitors.Add(new MonitorInfo
-                {
-                    DeviceName = screen.DeviceName,
-                    DisplayNumber = GetDisplayNumberFromDeviceName(screen.DeviceName),
-                    IsPrimary = screen.Primary,
-                    Bounds = screen.Bounds,
-                    WorkArea = screen.WorkingArea
-                });
-            }
+                var info = ReadMonitor(handle);
+                if (info == null) return false;
+                monitors.Add(info);
+                return true;
+            }, IntPtr.Zero);
+            if (!success || monitors.Count == 0)
+                throw new InvalidOperationException("Display configuration is changing. Try refreshing again.");
             return monitors;
         }
 
@@ -55,27 +55,25 @@ namespace FancyZonesHotkeys.Core
                 throw new Exception("Could not determine the monitor for the active window.");
             }
 
-            var info = new NativeMethods.MONITORINFOEX();
-            info.cbSize = Marshal.SizeOf(typeof(NativeMethods.MONITORINFOEX));
-            
-            if (!NativeMethods.GetMonitorInfo(monitorHandle, ref info))
-            {
-                throw new Exception("GetMonitorInfo failed.");
-            }
+            return ReadMonitor(monitorHandle) ?? throw new InvalidOperationException("GetMonitorInfo failed.");
+        }
 
-            var allMonitors = GetAllMonitors();
-            var matchedMonitor = allMonitors.FirstOrDefault(m => m.DeviceName.Equals(info.szDevice, StringComparison.OrdinalIgnoreCase));
-            
-            if (matchedMonitor != null)
-            {
-                return matchedMonitor;
-            }
+        private static MonitorInfo? ReadMonitor(IntPtr handle)
+        {
+            var info = new NativeMethods.MONITORINFOEX { cbSize = Marshal.SizeOf<NativeMethods.MONITORINFOEX>() };
+            if (!NativeMethods.GetMonitorInfo(handle, ref info)) return null;
 
+            // EDD_GET_DEVICE_INTERFACE_NAME gives the panel model and the connector instance.
+            var device = new NativeMethods.DisplayDevice { Size = Marshal.SizeOf<NativeMethods.DisplayDevice>() };
+            string[] parts = NativeMethods.EnumDisplayDevices(info.szDevice, 0, ref device, 1)
+                ? device.DeviceId.Split('#') : Array.Empty<string>();
             return new MonitorInfo
             {
                 DeviceName = info.szDevice,
                 DisplayNumber = GetDisplayNumberFromDeviceName(info.szDevice),
-                IsPrimary = false,
+                IsPrimary = (info.dwFlags & 1) != 0,
+                Model = parts.Length >= 3 ? parts[1] : "",
+                Instance = parts.Length >= 3 ? parts[2] : "",
                 Bounds = new Rectangle(info.rcMonitor.Left, info.rcMonitor.Top, info.rcMonitor.Right - info.rcMonitor.Left, info.rcMonitor.Bottom - info.rcMonitor.Top),
                 WorkArea = new Rectangle(info.rcWork.Left, info.rcWork.Top, info.rcWork.Right - info.rcWork.Left, info.rcWork.Bottom - info.rcWork.Top)
             };
@@ -83,7 +81,7 @@ namespace FancyZonesHotkeys.Core
 
         public static MonitorInfo ResolveMonitorSelector(string selector, MonitorInfo currentMonitor, List<MonitorInfo> allMonitors)
         {
-            var sortedMonitors = allMonitors.OrderBy(m => m.DisplayNumber).ThenBy(m => m.DeviceName).ToList();
+            var sortedMonitors = allMonitors.OrderBy(m => m.DisplayNumber).ToList();
 
             if (string.IsNullOrEmpty(selector) || selector.Equals("active", StringComparison.OrdinalIgnoreCase) || selector.Equals("current", StringComparison.OrdinalIgnoreCase))
             {

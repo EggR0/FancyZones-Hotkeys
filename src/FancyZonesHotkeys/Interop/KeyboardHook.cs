@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using FancyZonesHotkeys.Config;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -9,15 +9,26 @@ namespace FancyZonesHotkeys.Interop
     {
         private class Window : NativeWindow, IDisposable
         {
-            private static int WM_HOTKEY = 0x0312;
+            private readonly ShiftInput _shift = new();
+            public bool ConfigureCenter(CenterOptions options) => _shift.Configure(Handle, options);
+
+            private const int WM_HOTKEY = 0x0312;
+            private static readonly IntPtr HWND_MESSAGE = new(-3);
 
             public Window()
             {
-                CreateHandle(new CreateParams());
+                // A message-only window can receive WM_HOTKEY without ever becoming
+                // a visible/foreground window that the placement logic might move.
+                CreateHandle(new CreateParams { Parent = HWND_MESSAGE });
             }
 
             protected override void WndProc(ref Message m)
             {
+                if (m.Msg == 0x00FF) // WM_INPUT must be read before DefWindowProc.
+                {
+                    try { _shift.Read(m.LParam); }
+                    catch (Exception ex) { Console.Error.WriteLine($"Centering failed: {ex.Message}"); }
+                }
                 base.WndProc(ref m);
                 if (m.Msg == WM_HOTKEY)
                 {
@@ -34,6 +45,7 @@ namespace FancyZonesHotkeys.Interop
 
             public void Dispose()
             {
+                _shift.Register(IntPtr.Zero);
                 DestroyHandle();
             }
         }
@@ -51,6 +63,8 @@ namespace FancyZonesHotkeys.Interop
                 }
             };
         }
+
+        public bool ConfigureCenter(CenterOptions options) => _window.ConfigureCenter(options);
 
         public void RegisterHotKey(ModifierKeys modifier, Keys key)
         {

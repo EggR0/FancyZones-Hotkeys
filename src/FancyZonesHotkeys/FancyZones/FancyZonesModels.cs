@@ -94,6 +94,9 @@ namespace FancyZonesHotkeys.FancyZones
         [JsonPropertyName("monitor")]
         public string Monitor { get; set; } = "";
 
+        [JsonPropertyName("monitor-instance")]
+        public string Instance { get; set; } = "";
+
         [JsonPropertyName("monitor-number")]
         public int MonitorNumber { get; set; }
     }

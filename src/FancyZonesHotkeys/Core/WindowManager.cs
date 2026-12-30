@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Text;
 using FancyZonesHotkeys.Config;
 using FancyZonesHotkeys.Interop;
 
@@ -8,15 +9,59 @@ namespace FancyZonesHotkeys.Core
 {
     public static class WindowManager
     {
-        public static void ApplyAction(ActionDefinition definition, FancyZones.FancyZonesData data)
+        internal static Rectangle CenterOnScreen(MonitorInfo monitor, Size size, bool useWorkArea = false)
+        {
+            var bounds = useWorkArea ? monitor.WorkArea : monitor.Bounds;
+            var work = monitor.WorkArea;
+            int width = Math.Min(size.Width, work.Width);
+            int height = Math.Min(size.Height, work.Height);
+            return ZoneCalculator.ClampWindowRectToMonitor(
+                bounds.Left + (bounds.Width - width) / 2, bounds.Top + (bounds.Height - height) / 2,
+                width, height, monitor);
+        }
+
+        internal static void CenterForeground(IntPtr window, CenterOptions options)
+        {
+            if (window == IntPtr.Zero || window != NativeMethods.GetForegroundWindow()) return;
+            NativeMethods.GetWindowThreadProcessId(window, out uint pid);
+            if (pid == 0 || pid == Environment.ProcessId || NativeMethods.IsIconic(window)) return;
+            var name = new StringBuilder(128);
+            if (NativeMethods.GetClassName(window, name, name.Capacity) == 0 ||
+                name.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "#32768") return;
+
+            var monitor = MonitorManager.GetMonitorInfoForWindow(window);
+            if (NativeMethods.IsZoomed(window))
+            {
+                if (!options.RestoreMaximized) return;
+                NativeMethods.ShowWindow(window, NativeMethods.SW_RESTORE);
+            }
+            var rect = GetWindowRect(window);
+            if (rect == monitor.Bounds || window != NativeMethods.GetForegroundWindow()) return;
+            var target = CenterOnScreen(monitor, rect.Size, options.UseWorkArea);
+            uint flags = NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE;
+            if (target.Size == rect.Size) flags |= NativeMethods.SWP_NOSIZE;
+            if (!NativeMethods.SetWindowPos(window, IntPtr.Zero, target.X, target.Y, target.Width, target.Height, flags))
+                throw new InvalidOperationException("Could not center this window.");
+        }
+
+        internal static void ApplyAction(ActionDefinition definition, FancyZones.FancyZonesData? data = null, DisplayAssignments? assignments = null)
         {
             IntPtr windowHandle = NativeMethods.GetForegroundWindow();
             if (windowHandle == IntPtr.Zero)
                 throw new Exception("No foreground window is available.");
 
+            NativeMethods.GetWindowThreadProcessId(windowHandle, out uint foregroundProcessId);
+            if (foregroundProcessId == (uint)Environment.ProcessId)
+                throw new Exception("The tray application's internal window cannot be moved.");
+
             var allMonitors = MonitorManager.GetAllMonitors();
             var sourceMonitor = MonitorManager.GetMonitorInfoForWindow(windowHandle);
-            var targetMonitor = MonitorManager.ResolveMonitorSelector(definition.Monitor, sourceMonitor, allMonitors);
+            var targetMonitor = assignments?.Resolve(definition, sourceMonitor, allMonitors)
+                ?? MonitorManager.ResolveMonitorSelector(definition.Monitor, sourceMonitor, allMonitors);
+
+            if (sourceMonitor.DeviceName == targetMonitor.DeviceName &&
+                (definition.Monitor.Equals("next", StringComparison.OrdinalIgnoreCase) ||
+                 definition.Monitor.Equals("previous", StringComparison.OrdinalIgnoreCase))) return;
 
             if (definition.Action.Equals("zone", StringComparison.OrdinalIgnoreCase))
             {
@@ -24,7 +69,7 @@ namespace FancyZonesHotkeys.Core
                     throw new Exception($"Preset '{definition.Hotkey}' is missing a valid zone number.");
 
                 string layoutRef = string.IsNullOrEmpty(definition.Layout) ? "@applied" : definition.Layout;
-                var layout = ZoneCalculator.ResolveCustomLayout(data, layoutRef, targetMonitor);
+                var layout = ZoneCalculator.ResolveCustomLayout(data ?? FancyZones.FancyZonesData.Load(), layoutRef, targetMonitor);
 
                 List<ZoneRect> rects;
                 if (layout.Type.Equals("grid", StringComparison.OrdinalIgnoreCase))
@@ -74,7 +119,7 @@ namespace FancyZonesHotkeys.Core
             return new Rectangle(rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top);
         }
 
-        private static Rectangle GetMonitorPlacementRect(MonitorInfo source, MonitorInfo target, Rectangle windowRect, ActionDefinition def)
+        internal static Rectangle GetMonitorPlacementRect(MonitorInfo source, MonitorInfo target, Rectangle windowRect, ActionDefinition def)
         {
             string placement = string.IsNullOrEmpty(def.Placement) ? "preserve-relative" : def.Placement;
             switch (placement.ToLowerInvariant())

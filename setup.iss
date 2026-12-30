@@ -6,19 +6,22 @@ DefaultDirName={autopf}\FancyZonesHotkeys
 DefaultGroupName=FancyZonesHotkeys
 OutputDir=dist
 OutputBaseFilename=FancyZonesHotkeys_Setup_v2.0.0
+SetupIconFile=src\FancyZonesHotkeys\Resources\AppIcon.ico
 Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=lowest
 UninstallDisplayIcon={app}\FancyZonesHotkeys.exe
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesInstallIn64BitMode=x64compatible
 
 [Files]
 Source: "dist\FancyZonesHotkeys.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "dist\presets.yaml"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist onlyifdoesntexist
-Source: "legacy\en\QUICKSTART.txt"; DestDir: "{app}\en"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "legacy\en\README.md"; DestDir: "{app}\en"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "legacy\ko\QUICKSTART.txt"; DestDir: "{app}\ko"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "legacy\ko\README.md"; DestDir: "{app}\ko"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "dist\AppIcon.png"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "dist\presets.yaml"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\presets_kr.yaml"; DestDir: "{app}"; Flags: ignoreversion
+Source: "README.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "README_kr.md"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "LICENSE"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "THIRD-PARTY-NOTICES.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\FancyZonesHotkeys"; Filename: "{app}\FancyZonesHotkeys.exe"

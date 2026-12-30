@@ -17,24 +17,30 @@ namespace FancyZonesHotkeys.Core
 
     public static class ZoneCalculator
     {
+        internal static AppliedLayout? FindApplied(FancyZonesData data, MonitorInfo monitor)
+        {
+            // applied-layouts.json retains disconnected displays with recycled display numbers.
+            var entries = data.AppliedLayouts;
+            var exact = string.IsNullOrEmpty(monitor.Instance) ? null : entries.LastOrDefault(a =>
+                string.Equals(a.Device.Monitor, monitor.Model, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(a.Device.Instance, monitor.Instance, StringComparison.OrdinalIgnoreCase));
+            var named = entries.LastOrDefault(a => string.Equals(a.Device.Monitor, monitor.DeviceName, StringComparison.OrdinalIgnoreCase));
+            var numbered = entries.LastOrDefault(a => a.Device.MonitorNumber == monitor.DisplayNumber &&
+                (monitor.Model.Length == 0 || string.IsNullOrEmpty(a.Device.Monitor) ||
+                 string.Equals(a.Device.Monitor, monitor.Model, StringComparison.OrdinalIgnoreCase)));
+            return (exact ?? named ?? numbered)?.AppliedLayout;
+        }
+
         public static CustomLayout ResolveCustomLayout(FancyZonesData data, string layoutReference, MonitorInfo monitor)
         {
             if (layoutReference.Equals("@applied", StringComparison.OrdinalIgnoreCase))
             {
-                int monitorNumber = monitor.DisplayNumber;
-
-                var appliedEntry = data.AppliedLayouts
-                    .Where(a => a.Device.MonitorNumber == monitorNumber && a.AppliedLayout.Type.Equals("custom", StringComparison.OrdinalIgnoreCase))
-                    .LastOrDefault();
-
-                if (appliedEntry == null)
-                    throw new Exception($"No custom applied FancyZones layout found for monitor {monitorNumber}.");
-
-                var layout = data.CustomLayouts.FirstOrDefault(l => l.Uuid == appliedEntry.AppliedLayout.Uuid);
-                if (layout == null)
-                    throw new Exception($"Applied layout '{appliedEntry.AppliedLayout.Uuid}' was not found in custom-layouts.json.");
-
-                return layout;
+                var applied = FindApplied(data, monitor)
+                    ?? throw new InvalidOperationException($"No layout for {monitor.DeviceName}.");
+                if (!applied.Type.Equals("custom", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Select a custom layout in FancyZones to use this zone shortcut.");
+                return data.CustomLayouts.FirstOrDefault(l => l.Uuid.Equals(applied.Uuid, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new InvalidOperationException($"Missing layout {applied.Uuid}.");
             }
 
             var matchingLayout = data.CustomLayouts.FirstOrDefault(l => l.Uuid.Equals(layoutReference, StringComparison.OrdinalIgnoreCase) || l.Name.Equals(layoutReference, StringComparison.OrdinalIgnoreCase));

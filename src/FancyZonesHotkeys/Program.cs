@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Windows.Forms;
 using FancyZonesHotkeys.Config;
 using FancyZonesHotkeys.Core;
@@ -13,15 +12,16 @@ namespace FancyZonesHotkeys
         [STAThread]
         static void Main()
         {
+            Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
 
-            string configPath = Path.Combine(Application.StartupPath, "presets.yaml");
+            string configPath = AppPaths.ConfigFile;
             PresetConfig config;
 
             try
             {
-                config = ConfigManager.LoadConfig(configPath);
+                config = ConfigManager.LoadConfig(configPath) ?? throw new InvalidDataException("Empty configuration.");
             }
             catch (Exception ex)
             {
@@ -32,18 +32,6 @@ namespace FancyZonesHotkeys
             using (var hook = new KeyboardHook())
             {
                 var actionHandler = new HotkeyActionHandler(hook);
-                
-                // Load all hotkeys
-                actionHandler.LoadConfig(config);
-
-                // Log detected monitors for debugging
-                var monitors = MonitorManager.GetAllMonitors();
-                Console.WriteLine($"Detected {monitors.Count} monitor(s):");
-                foreach (var m in monitors)
-                {
-                    Console.WriteLine($"  Display #{m.DisplayNumber} ({m.DeviceName}) | Primary={m.IsPrimary} | Bounds={m.Bounds} | WorkArea={m.WorkArea}");
-                }
-
                 using (var trayIcon = new TrayIconManager(actionHandler, hook))
                 {
                     trayIcon.Initialize(config);
