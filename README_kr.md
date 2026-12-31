@@ -10,9 +10,15 @@
   <img src="assets/fancyzones_hotkey.gif" width="800" alt="단축키로 모니터 사이에서 창을 이동하는 모습">
 </p>
 
+## 다운로드 · Windows x64
+
+[설치 파일](https://github.com/EggR0/FancyZones-Hotkeys/releases/download/v2.1.0/FancyZonesHotkeys_Setup_v2.1.0.exe) · [포터블 ZIP](https://github.com/EggR0/FancyZones-Hotkeys/releases/download/v2.1.0/FancyZonesHotkeys_Portable_v2.1.0.zip) · [변경 내역과 체크섬](https://github.com/EggR0/FancyZones-Hotkeys/releases/tag/v2.1.0)
+
+두 패키지 모두 .NET 런타임을 포함합니다. 업데이트 전에 기존 앱을 종료하세요. 설치 프로그램은 기존 `presets.yaml`을 유지하고 새 예시를 `presets.example.yaml`로 제공합니다. 포터블 버전은 새 폴더에 압축을 풀고 기존 설정을 옮기세요.
+
 ## 처음 실행하기
 
-1. Windows x64에서 [앱을 빌드](#빌드와-테스트)합니다. 생성된 설치 파일을 실행하거나 쓰기 가능한 폴더에 실행 파일과 `presets.yaml`, `AppIcon.png`를 함께 둡니다.
+1. 설치 파일을 실행하거나 쓰기 가능한 폴더에 포터블 ZIP 전체를 풉니다. 단축키 충돌을 피하려면 한 버전만 실행하세요.
 2. `FancyZonesHotkeys.exe`를 실행하고 트레이 아이콘을 우클릭한 뒤 **모니터 번호 및 단축키 지정...**을 엽니다.
 3. 각 화면에 나타나는 번호와 단축키를 확인합니다. 원하는 모니터를 행마다 선택하고 **저장**을 누릅니다. 이 번호는 Windows의 `DISPLAY` 장치 번호이므로 디스플레이 설정의 식별 번호와 다를 수 있습니다.
 4. 창을 선택하고 아래 단축키를 사용합니다. 바꾸고 싶다면 **Open Settings (presets.yaml)**로 파일을 열어 UTF-8로 저장한 뒤 **Reload Settings**를 누르세요.

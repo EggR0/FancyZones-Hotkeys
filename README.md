@@ -10,9 +10,15 @@ Centering and monitor moves work on their own. For zone shortcuts, create a cust
   <img src="assets/fancyzones_hotkey.gif" width="800" alt="Moving a window between monitors with keyboard shortcuts">
 </p>
 
+## Download · Windows x64
+
+[Installer](https://github.com/EggR0/FancyZones-Hotkeys/releases/download/v2.1.0/FancyZonesHotkeys_Setup_v2.1.0.exe) · [Portable ZIP](https://github.com/EggR0/FancyZones-Hotkeys/releases/download/v2.1.0/FancyZonesHotkeys_Portable_v2.1.0.zip) · [Release notes and checksums](https://github.com/EggR0/FancyZones-Hotkeys/releases/tag/v2.1.0)
+
+Both packages include the .NET runtime. Exit the previous copy first. The installer preserves an existing `presets.yaml` and provides the new defaults in `presets.example.yaml`. For portable upgrades, extract to a fresh folder and copy any customized settings across.
+
 ## First run
 
-1. On Windows x64, [build the app](#build-and-test). Run the generated installer or keep the portable executable, `presets.yaml` and `AppIcon.png` together in a writable folder.
+1. Run the installer or extract the entire portable ZIP into a writable folder. Choose one package to avoid shortcut conflicts.
 2. Start `FancyZonesHotkeys.exe`. Right-click its tray icon and choose **모니터 번호 및 단축키 지정...** (Assign monitors and shortcuts).
 3. Each display shows its device number and assigned shortcuts. Select the monitor for each row and click **저장** (Save). These are Windows `DISPLAY` numbers, which can differ from the labels in Display Settings.
 4. Focus a window and try the shortcuts below. To change them, choose **Open Settings (presets.yaml)**, save as UTF-8 and choose **Reload Settings**.

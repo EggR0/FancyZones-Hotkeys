@@ -1,11 +1,15 @@
+#define ReleaseVersion "2.1.0"
+
 [Setup]
 AppName=FancyZonesHotkeys
-AppVersion=2.0.0
+AppVersion={#ReleaseVersion}
+VersionInfoVersion={#ReleaseVersion}.0
+ArchitecturesAllowed=x64compatible
 AppPublisher=FancyZonesHotkeys
 DefaultDirName={autopf}\FancyZonesHotkeys
 DefaultGroupName=FancyZonesHotkeys
 OutputDir=dist
-OutputBaseFilename=FancyZonesHotkeys_Setup_v2.0.0
+OutputBaseFilename=FancyZonesHotkeys_Setup_v{#ReleaseVersion}
 SetupIconFile=src\FancyZonesHotkeys\Resources\AppIcon.ico
 Compression=lzma2
 SolidCompression=yes
@@ -16,8 +20,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 [Files]
 Source: "dist\FancyZonesHotkeys.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dist\AppIcon.png"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
-Source: "dist\presets.yaml"; DestDir: "{app}"; Flags: ignoreversion
-Source: "dist\presets_kr.yaml"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dist\presets.yaml"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "dist\presets.yaml"; DestDir: "{app}"; DestName: "presets.example.yaml"; Flags: ignoreversion
+Source: "dist\presets_kr.yaml"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
 Source: "README.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "README_kr.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "LICENSE"; DestDir: "{app}\docs"; Flags: ignoreversion

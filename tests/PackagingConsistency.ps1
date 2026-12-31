@@ -24,4 +24,14 @@ if (-not (Test-Path -LiteralPath $iconPath)) {
     throw "Packaging consistency test failed: source icon is missing at $iconPath."
 }
 
-Write-Output 'Packaging consistency test passed: setup.iss, build.ps1, and AppIcon.png are aligned.'
+$project = [xml](Get-Content -LiteralPath (Join-Path $RepositoryRoot 'src\FancyZonesHotkeys\FancyZonesHotkeys.csproj') -Raw)
+$version = $project.Project.PropertyGroup.Version
+if (!$setupContent.Contains('#define ReleaseVersion "' + $version + '"') -or
+    $project.Project.PropertyGroup.FileVersion -ne "$version.0" -or
+    $project.Project.PropertyGroup.AssemblyVersion -ne "$version.0") {
+    throw 'Installer and application version mismatch.'
+}
+if ($setupContent -notmatch 'Source: "dist\\presets\.yaml"; DestDir: "\{app\}"; Flags: onlyifdoesntexist') {
+    throw 'Upgrades must preserve the existing presets.yaml.'
+}
+Write-Output "Packaging consistency passed for $version."

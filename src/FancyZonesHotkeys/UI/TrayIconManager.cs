@@ -50,7 +50,7 @@ public sealed class TrayIconManager : IDisposable
     public void Initialize(PresetConfig config)
     {
         _config = config;
-        _menu.Items.Add(new ToolStripMenuItem("FancyZones Hotkeys (v2.0.0)") { Enabled = false });
+        _menu.Items.Add(new ToolStripMenuItem($"FancyZones Hotkeys (v{Application.ProductVersion.Split('+')[0]})") { Enabled = false });
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add("Open Settings (presets.yaml)", null, (_, _) =>
         {
